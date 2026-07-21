@@ -1,17 +1,24 @@
-<!--
-  This file is the PROMPT handed verbatim to the model that will attempt your task.
-  Replace everything in this comment with your task instruction, then delete the comment.
+A critical storage array server host encountered an unexpected outage. The storage subsystem consists of a degraded RAID array (`/dev/md0`) underlying an LVM2 Volume Group (`vg_secure`) and Logical Volume (`lv_data`) formatted with Ext4, mounting at `/mnt/secure_data`.
 
-  Guidelines:
-  - Write it yourself, as a domain expert. Do NOT generate it with an LLM.
-  - It's a prompt, not a document — no title, no section headers, no excessive Markdown.
-  - Write it the way you'd brief a skilled colleague.
-  - Use absolute paths (e.g. /app/output.txt), never relative paths.
-  - Be explicit about every expected output file and its exact format/schema.
-  - Include everything the agent needs to solve the task — and nothing more (don't
-    hint at or reveal your solution).
-  - Keep it concise (<= 1500 tokens). State the goal and required outputs; skip
-    backstory, roleplay, and filler.
--->
+Perform disaster recovery on the storage subsystem to restore access to the data volume and document the environment state.
 
-Replace this file with your task instruction.
+Your objective is to:
+1. Inspect the block devices and force reassembly of the degraded software RAID array (`/dev/md0`).
+2. Restore the corrupted LVM2 Volume Group (`vg_secure`) metadata using the correct backup configuration file under `/etc/lvm/backup/` that matches the current Physical Volume UUIDs.
+3. Repair any filesystem corruption on `/dev/vg_secure/lv_data` and ensure the filesystem mounts reliably at `/mnt/secure_data`.
+4. Update `/etc/fstab` with the persistent UUID of `/dev/vg_secure/lv_data` so that it mounts cleanly at `/mnt/secure_data`.
+5. Generate a JSON verification report at `/app/storage_report.json`.
+
+The report at `/app/storage_report.json` must strictly adhere to the following structure:
+- `mount_point`: The exact mount path (`"/mnt/secure_data"`).
+- `vg_name`: The Volume Group name (`"vg_secure"`).
+- `lv_capacity_bytes`: The total capacity of `/dev/vg_secure/lv_data` in bytes as an integer (retrieved via `blockdev --getsize64 /dev/vg_secure/lv_data`).
+- `fs_uuid`: The UUID of the Ext4 filesystem on `/dev/vg_secure/lv_data` (string).
+- `pv_uuid`: The UUID of the Physical Volume backing `vg_secure` (string).
+- `data_file_sha256`: The SHA-256 hash of `/mnt/secure_data/audit.log` (string).
+
+Success Criteria:
+1. `/dev/md0` and `/dev/vg_secure/lv_data` are active, and `/mnt/secure_data` is mounted and writable.
+2. `/etc/fstab` contains a valid persistent `UUID=` entry for `/mnt/secure_data`.
+3. The file `/mnt/secure_data/audit.log` is accessible and its SHA-256 hash matches the original data.
+4. `/app/storage_report.json` exists, is valid JSON, and contains accurate live system values matching kernel state.
